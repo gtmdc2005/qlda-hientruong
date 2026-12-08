@@ -2,6 +2,9 @@
    Dữ liệu lưu trên máy (IndexedDB); thay đổi xếp vào hàng chờ và tự gửi lên Google Apps Script khi có mạng. */
 'use strict';
 
+// Máy chủ mặc định (cổng Google Apps Script của Thiên Sơn) – kỹ sư không phải nhập
+const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbz_h-qm0pfp5EA49gopLgl1_27Zym0Eg_5xF1IhDnIykFmhya5NEF7K93FRLTgbtJ0f/exec';
+
 const QUESTIONS = ['Có xảy ra tai nạn lao động trong ngày không?', 'Có công tác nào bị trễ tiến độ không?',
   'Thi công có bị ảnh hưởng thời tiết không?', 'Có khách quan trọng đến thăm dự án không?',
   'Có công việc nào không thi công được không?', 'Có cần hỗ trợ gì từ BGĐ, công ty không?'];
@@ -121,7 +124,7 @@ async function boot() {
   await DB.open();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   const q = new URLSearchParams(location.search);
-  S.server = q.get('server') || (await DB.get('server')) || '';
+  S.server = q.get('server') || (await DB.get('server')) || DEFAULT_SERVER;
   if (q.get('server')) { await DB.set('server', S.server); history.replaceState(null, '', location.pathname); }
   S.token = (await DB.get('token')) || '';
   S.user = (await DB.get('user')) || null;
@@ -148,15 +151,15 @@ function renderLogin() {
   $('#view').innerHTML = `
     <div class="card">
       <h3>Đăng nhập</h3>
-      <label class="f">Địa chỉ máy chủ (anh Giang gửi)</label>
-      <input id="srv" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.server)}" ${S.server ? '' : 'autofocus'}>
-      <label class="f">Số điện thoại</label><input id="ph" inputmode="tel" autocomplete="tel">
-      <label class="f">Mã PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+      <label class="f">Số điện thoại</label><input id="ph" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx">
+      <label class="f">Mã PIN (6 số anh Giang cấp)</label><input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="-webkit-text-security:disc">
+      <details style="margin-top:10px"><summary class="muted" style="font-weight:400">Địa chỉ máy chủ (thường không cần sửa)</summary>
+        <input id="srv" value="${esc(S.server)}" style="margin-top:6px"></details>
       <div style="margin-top:14px"><button class="primary" id="go" style="width:100%">Đăng nhập</button></div>
       <p class="muted">Sau khi đăng nhập, ứng dụng dùng được cả khi mất mạng. Trên iPhone/iPad: bấm nút Chia sẻ → <b>Thêm vào MH chính</b> để mở như một ứng dụng.</p>
     </div>`;
   $('#go').onclick = async () => {
-    S.server = $('#srv').value.trim();
+    S.server = $('#srv').value.trim() || DEFAULT_SERVER;
     if (!/^https:\/\//.test(S.server) && !/^http:\/\/(localhost|127\.)/.test(S.server)) return toast('Địa chỉ máy chủ không hợp lệ');
     try {
       const r = await api({ action: 'login', phone: $('#ph').value, pin: $('#pin').value, token: '' });

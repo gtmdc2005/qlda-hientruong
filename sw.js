@@ -1,5 +1,5 @@
 // Service worker: lưu giao diện để mở được khi mất mạng. Dữ liệu nằm trong IndexedDB (app.js).
-const CACHE = 'qlda-ht-v1';
+const CACHE = 'qlda-ht-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
